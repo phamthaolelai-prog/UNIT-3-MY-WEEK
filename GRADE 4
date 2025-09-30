@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>English Pronunciation Practice - Grade 4</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f8ff;
+      margin: 0;
+      padding: 0;
+    }
+    .app-container {
+      max-width: 600px;
+      margin: 30px auto;
+      border: 4px solid #4cafef;
+      border-radius: 20px;
+      padding: 20px;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    img {
+      width: 180px;
+      height: 180px;
+      margin: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 10px;
+      background: #4cafef;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover { background: #2196f3; }
+    #feedback, #sentenceFeedback {
+      font-size: 18px;
+      font-weight: bold;
+      margin: 10px;
+    }
+    #score, #sentenceScore { margin: 5px; }
+    select { padding: 5px; margin: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h2>Unit 3 - My Week (Lesson 2)</h2>
+
+    <!-- Vocabulary Practice -->
+    <h3 id="word">Loading...</h3>
+    <img id="image" src="" alt="illustration">
+    <br>
+    <button onclick="playWord()">🔊 Listen</button>
+    <button onclick="startRecording('word')">🎤 Record</button>
+    <button onclick="nextWord()">➡️ Next</button>
+    <p id="feedback"></p>
+    <p id="score"></p>
+
+    <hr>
+
+    <!-- Sentence Practice -->
+    <h3>Practice Sentences</h3>
+    <label for="day">Choose a day:</label>
+    <select id="day">
+      <option>Monday</option>
+      <option>Tuesday</option>
+      <option>Wednesday</option>
+      <option>Thursday</option>
+      <option>Friday</option>
+      <option>Saturday</option>
+      <option>Sunday</option>
+    </select>
+    <label for="activity">Choose an activity:</label>
+    <select id="activity"></select>
+    <br>
+    <button onclick="showSentence()">Show Q&A</button>
+    <p id="sentence"></p>
+    <button onclick="playSentence()">🔊 Listen</button>
+    <button onclick="startRecording('sentence')">🎤 Record</button>
+    <p id="sentenceFeedback"></p>
+    <p id="sentenceScore"></p>
+  </div>
+
+  <script>
+    const vocabulary = [
+      { word: "study at school", image: "https://cdn-icons-png.flaticon.com/512/2921/2921222.png" }, // student studying
+      { word: "go to school", image: "https://cdn-icons-png.flaticon.com/512/201/201623.png" }, // child walking to school
+      { word: "do housework", image: "https://cdn-icons-png.flaticon.com/512/3076/3076708.png" }, // cleaning house
+      { word: "listen to music", image: "https://cdn-icons-png.flaticon.com/512/727/727245.png" } // headphones music
+    ];
+
+    let current = 0;
+    let recognition;
+    let currentSentence = "";
+
+    function loadWord() {
+      document.getElementById("word").innerText = vocabulary[current].word;
+      document.getElementById("image").src = vocabulary[current].image;
+      document.getElementById("feedback").innerText = "";
+      document.getElementById("score").innerText = "";
+    }
+
+    function playWord() {
+      const utterance = new SpeechSynthesisUtterance(vocabulary[current].word);
+      utterance.lang = "en-GB";
+      speechSynthesis.speak(utterance);
+    }
+
+    function startRecording(type) {
+      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+        alert("Your browser does not support speech recognition.");
+        return;
+      }
+      recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = "en-GB";
+      recognition.start();
+      recognition.onresult = function(event) {
+        const spoken = event.results[0][0].transcript.toLowerCase();
+        if (type === "word") {
+          checkPronunciation(spoken, vocabulary[current].word.toLowerCase(), "feedback", "score");
+        } else {
+          checkPronunciation(spoken, currentSentence.toLowerCase(), "sentenceFeedback", "sentenceScore");
+        }
+      };
+    }
+
+    function checkPronunciation(spoken, target, feedbackId, scoreId) {
+      let feedback = "";
+      let score = 0;
+      if (spoken.includes(target)) {
+        score = 10;
+        feedback = "Excellent! 👏";
+        new Audio("https://www.fesliyanstudios.com/play-mp3/387").play(); // applause
+      } else {
+        // Simple scoring: count matching words
+        const spokenWords = spoken.split(" ");
+        const targetWords = target.split(" ");
+        let matches = 0;
+        targetWords.forEach(word => {
+          if (spokenWords.includes(word)) matches++;
+        });
+        score = Math.round((matches / targetWords.length) * 10);
+        if (score < 5) {
+          feedback = "You can do it better! ❌";
+          new Audio("https://www.fesliyanstudios.com/play-mp3/6685").play();
+        } else {
+          feedback = "Almost there! 👍";
+        }
+      }
+      document.getElementById(feedbackId).innerText = feedback;
+      document.getElementById(scoreId).innerText = "Score: " + score + "/10";
+    }
+
+    function nextWord() {
+      current = (current + 1) % vocabulary.length;
+      loadWord();
+    }
+
+    function showSentence() {
+      const day = document.getElementById("day").value;
+      const activity = document.getElementById("activity").value;
+      const question = `What do you do on ${day}?`;
+      const answer = `I ${activity} on ${day}.`;
+      currentSentence = question + " " + answer;
+      document.getElementById("sentence").innerText = question + " → " + answer;
+      document.getElementById("sentenceFeedback").innerText = "";
+      document.getElementById("sentenceScore").innerText = "";
+    }
+
+    function playSentence() {
+      if (!currentSentence) return;
+      const utterance = new SpeechSynthesisUtterance(currentSentence);
+      utterance.lang = "en-GB";
+      speechSynthesis.speak(utterance);
+    }
+
+    // Initialize
+    loadWord();
+    const activitySelect = document.getElementById("activity");
+    vocabulary.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.word;
+      option.text = item.word;
+      activitySelect.appendChild(option);
+    });
+  </script>
+</body>
+</html>
